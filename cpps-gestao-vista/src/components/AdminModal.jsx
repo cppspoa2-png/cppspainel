@@ -6,163 +6,165 @@
 
 import { useState } from "react";
 
-export default function AdminModal({ state, setState, onReset, onClose }) {
-  const [tab, setTab] = useState("politicas");
-  const [policyFilter, setPolicyFilter] = useState("ALL");
+export default function AdminModal({ open, state, onSave, onClose }) {
+  const [tab, setTab] = useState("organograma");
+  const [newPerson, setNewPerson] = useState({
+    name: "",
+    role: "",
+    nucleus: "NPS",
+    ch: "40h",
+    vinculo: "servidor",
+    note: ""
+  });
+  const [newAgenda, setNewAgenda] = useState({
+    date: new Date().toISOString().slice(0, 10),
+    time: "09:00",
+    title: "",
+    owner: "",
+    local: "",
+    status: "Confirmado"
+  });
+  const [newAusencia, setNewAusencia] = useState({
+    name: "",
+    team: "NPS",
+    type: "Trabalho em campo",
+    period: "",
+    today: true,
+    note: ""
+  });
+  const [newMural, setNewMural] = useState({
+    type: "Comunicado",
+    title: "",
+    text: ""
+  });
 
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const [agForm, setAgForm] = useState({ date: todayISO, time: "", title: "", owner: "", local: "" });
-  const [auForm, setAuForm] = useState({ name: "", team: "NEQ", type: "Trabalho em campo", period: "", note: "", today: true });
-  const [muForm, setMuForm] = useState({ type: "Comunicado", title: "", text: "" });
-  const [memeNew, setMemeNew] = useState("");
+  if (!open) return null;
 
-  const editPolicy = (id, key, val) => {
-    setState((prev) => ({
-      ...prev,
-      politicas: prev.politicas.map((p) => (p.id === id ? { ...p, [key]: val } : p))
-    }));
-  };
-
-  const delItem = (col, id) => {
-    setState((prev) => ({ ...prev, [col]: prev[col].filter((x) => x.id !== id) }));
-  };
-
-  const addAgenda = () => {
-    if (!agForm.title.trim()) return;
-    setState((prev) => ({
-      ...prev,
-      agenda: [
-        ...prev.agenda,
-        {
-          id: `a${Date.now()}`,
-          date: agForm.date || todayISO,
-          time: agForm.time || "09:00",
-          title: agForm.title.trim(),
-          owner: agForm.owner || "CPPS",
-          local: agForm.local || "CPPS",
-          status: "Confirmado"
-        }
-      ]
-    }));
-    setAgForm({ date: todayISO, time: "", title: "", owner: "", local: "" });
-  };
-
-  const addAusencia = () => {
-    if (!auForm.name.trim()) return;
-    setState((prev) => ({
-      ...prev,
-      ausencias: [
-        ...prev.ausencias,
-        {
-          id: `u${Date.now()}`,
-          name: auForm.name.trim(),
-          team: auForm.team,
-          type: auForm.type,
-          period: auForm.period || "Hoje",
-          note: auForm.note,
-          today: auForm.today
-        }
-      ]
-    }));
-    setAuForm({ name: "", team: "NEQ", type: "Trabalho em campo", period: "", note: "", today: true });
-  };
-
-  const addMural = () => {
-    if (!muForm.title.trim()) return;
-    setState((prev) => ({
-      ...prev,
-      mural: [{ id: `m${Date.now()}`, ...muForm, title: muForm.title.trim() }, ...prev.mural]
-    }));
-    setMuForm({ type: "Comunicado", title: "", text: "" });
-  };
-
-  const addMeme = () => {
-    if (!memeNew.trim()) return;
-    setState((prev) => ({ ...prev, memes: [...prev.memes, memeNew.trim()] }));
-    setMemeNew("");
-  };
-
-  const visiblePolicies =
-    policyFilter === "ALL"
-      ? state.politicas
-      : state.politicas.filter((p) => p.id === policyFilter);
+  const music = state.music || { enabled: true, title: "Trilha CPPS", subtitle: "", embedUrl: "" };
 
   return (
-    <div className="admin-backdrop open">
+    <div className="admin-backdrop open" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="admin-modal">
         <div className="admin-head">
           <div>
             <strong>Modo Gestão · CPPS</strong>
-            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Edite os dados que aparecem na TV (salvo localmente neste navegador)
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+              Alterações salvas automaticamente neste navegador
             </div>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem" }}>
-            <button className="btn btn-danger" onClick={onReset}>
-              Restaurar exemplo
-            </button>
-            <button className="btn btn-primary" onClick={onClose}>
-              Voltar para TV
-            </button>
-          </div>
+          <button type="button" className="btn" onClick={onClose}>
+            Fechar (Esc)
+          </button>
         </div>
 
         <div className="admin-tabs">
-          <button className="btn" onClick={() => setTab("politicas")}>17 Políticas</button>
-          <button className="btn" onClick={() => setTab("agenda")}>Agenda</button>
-          <button className="btn" onClick={() => setTab("ausencias")}>Ausências</button>
-          <button className="btn" onClick={() => setTab("mural")}>Mural & Café</button>
-          <button className="btn" onClick={() => setTab("memes")}>Memes Ocultos</button>
+          {[
+            { id: "organograma", label: "Organograma" },
+            { id: "agenda", label: "Agenda" },
+            { id: "ausencias", label: "Ausências" },
+            { id: "politicas", label: "17 Políticas" },
+            { id: "mural", label: "Mural" },
+            { id: "musica", label: "Música & Café" }
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`btn ${tab === t.id ? "btn-primary" : ""}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         <div className="admin-body">
-          {tab === "politicas" && (
+          {tab === "organograma" && (
             <>
-              <div className="field" style={{ maxWidth: 420 }}>
-                <label>Sou da política (filtro rápido)</label>
-                <select value={policyFilter} onChange={(e) => setPolicyFilter(e.target.value)}>
-                  <option value="ALL">Mostrar todas as 17 políticas</option>
-                  {state.politicas.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nucleus} · {p.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Nome completo</label>
+                  <input
+                    value={newPerson.name}
+                    onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })}
+                    placeholder="Ex.: Maria da Silva"
+                  />
+                </div>
+                <div className="field">
+                  <label>Cargo / Função</label>
+                  <input
+                    value={newPerson.role}
+                    onChange={(e) => setNewPerson({ ...newPerson, role: e.target.value })}
+                    placeholder="Ex.: Enfermeira"
+                  />
+                </div>
+                <div className="field">
+                  <label>Núcleo / Lotação</label>
+                  <select
+                    value={newPerson.nucleus}
+                    onChange={(e) => setNewPerson({ ...newPerson, nucleus: e.target.value })}
+                  >
+                    <option value="CPPS-DAPS">CPPS-DAPS</option>
+                    <option value="NEQ">NEQ</option>
+                    <option value="NPS">NPS</option>
+                    <option value="NAPE">NAPE</option>
+                    <option value="NEQ/NAPE">NEQ/NAPE</option>
+                    <option value="PIMPIÁ">PIMPIÁ</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Carga horária</label>
+                  <select
+                    value={newPerson.ch}
+                    onChange={(e) => setNewPerson({ ...newPerson, ch: e.target.value })}
+                  >
+                    <option value="20h">20h</option>
+                    <option value="30h">30h</option>
+                    <option value="40h">40h</option>
+                  </select>
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Observação (opcional)</label>
+                  <input
+                    value={newPerson.note}
+                    onChange={(e) => setNewPerson({ ...newPerson, note: e.target.value })}
+                    placeholder="Ex.: AE Santa Marta, Adida - FASC..."
+                  />
+                </div>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (!newPerson.name.trim()) return;
+                      onSave({
+                        ...state,
+                        equipe: [...(state.equipe || []), { ...newPerson, id: `w_${Date.now()}` }]
+                      });
+                      setNewPerson({ name: "", role: "", nucleus: "NPS", ch: "40h", vinculo: "servidor", note: "" });
+                    }}
+                  >
+                    + Adicionar ao Organograma
+                  </button>
+                </div>
               </div>
-              {visiblePolicies.map((p) => (
-                <div key={p.id} className="form-grid">
-                  <div className="field">
-                    <label>{p.nucleus} · Política</label>
-                    <input value={p.name} onChange={(e) => editPolicy(p.id, "name", e.target.value)} />
+
+              {(state.equipe || []).map((p) => (
+                <div key={p.id} className="admin-item">
+                  <div>
+                    <strong>{p.name}</strong>
+                    <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                      {p.role} · {p.nucleus} · {p.ch} {p.note ? `· ${p.note}` : ""}
+                    </div>
                   </div>
-                  <div className="field">
-                    <label>Status</label>
-                    <select value={p.status} onChange={(e) => editPolicy(p.id, "status", e.target.value)}>
-                      {["Em curso", "Evento próximo", "Aguardando retorno", "Respiro necessário"].map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label>Responsável</label>
-                    <input value={p.owner} onChange={(e) => editPolicy(p.id, "owner", e.target.value)} />
-                  </div>
-                  <div className="field">
-                    <label>Próximo passo</label>
-                    <input value={p.next} onChange={(e) => editPolicy(p.id, "next", e.target.value)} />
-                  </div>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>Atualização principal</label>
-                    <input value={p.update} onChange={(e) => editPolicy(p.id, "update", e.target.value)} />
-                  </div>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>URL da foto (opcional)</label>
-                    <input
-                      value={p.photo || ""}
-                      placeholder="https://..."
-                      onChange={(e) => editPolicy(p.id, "photo", e.target.value)}
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() =>
+                      onSave({ ...state, equipe: (state.equipe || []).filter((x) => x.id !== p.id) })
+                    }
+                  >
+                    Remover
+                  </button>
                 </div>
               ))}
             </>
@@ -173,34 +175,76 @@ export default function AdminModal({ state, setState, onReset, onClose }) {
               <div className="form-grid">
                 <div className="field">
                   <label>Data</label>
-                  <input type="date" value={agForm.date} onChange={(e) => setAgForm({ ...agForm, date: e.target.value })} />
+                  <input
+                    type="date"
+                    value={newAgenda.date}
+                    onChange={(e) => setNewAgenda({ ...newAgenda, date: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label>Horário</label>
-                  <input placeholder="14:00" value={agForm.time} onChange={(e) => setAgForm({ ...agForm, time: e.target.value })} />
+                  <input
+                    type="time"
+                    value={newAgenda.time}
+                    onChange={(e) => setNewAgenda({ ...newAgenda, time: e.target.value })}
+                  />
                 </div>
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Atividade</label>
-                  <input placeholder="Nome da reunião ou evento" value={agForm.title} onChange={(e) => setAgForm({ ...agForm, title: e.target.value })} />
+                  <label>Título do compromisso</label>
+                  <input
+                    value={newAgenda.title}
+                    onChange={(e) => setNewAgenda({ ...newAgenda, title: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label>Responsável</label>
-                  <input value={agForm.owner} onChange={(e) => setAgForm({ ...agForm, owner: e.target.value })} />
+                  <input
+                    value={newAgenda.owner}
+                    onChange={(e) => setNewAgenda({ ...newAgenda, owner: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label>Local</label>
-                  <input value={agForm.local} onChange={(e) => setAgForm({ ...agForm, local: e.target.value })} />
+                  <input
+                    value={newAgenda.local}
+                    onChange={(e) => setNewAgenda({ ...newAgenda, local: e.target.value })}
+                  />
                 </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <button className="btn btn-primary" onClick={addAgenda}>+ Adicionar na Agenda</button>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (!newAgenda.title.trim()) return;
+                      onSave({
+                        ...state,
+                        agenda: [...(state.agenda || []), { ...newAgenda, id: `a_${Date.now()}` }]
+                      });
+                      setNewAgenda({ ...newAgenda, title: "", owner: "", local: "" });
+                    }}
+                  >
+                    + Adicionar Compromisso
+                  </button>
                 </div>
               </div>
-              {state.agenda.map((a) => (
+
+              {(state.agenda || []).map((a) => (
                 <div key={a.id} className="admin-item">
-                  <span>
-                    <strong>{a.date} {a.time}</strong> · {a.title} ({a.local})
-                  </span>
-                  <button className="btn btn-danger" onClick={() => delItem("agenda", a.id)}>Remover</button>
+                  <div>
+                    <strong>{a.title}</strong>
+                    <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                      {a.date} · {a.time} · {a.owner} · {a.local}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() =>
+                      onSave({ ...state, agenda: (state.agenda || []).filter((x) => x.id !== a.id) })
+                    }
+                  >
+                    Remover
+                  </button>
                 </div>
               ))}
             </>
@@ -211,130 +255,90 @@ export default function AdminModal({ state, setState, onReset, onClose }) {
               <div className="form-grid">
                 <div className="field">
                   <label>Nome</label>
-                  <input value={auForm.name} onChange={(e) => setAuForm({ ...auForm, name: e.target.value })} />
+                  <input
+                    value={newAusencia.name}
+                    onChange={(e) => setNewAusencia({ ...newAusencia, name: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label>Núcleo</label>
-                  <select value={auForm.team} onChange={(e) => setAuForm({ ...auForm, team: e.target.value })}>
-                    <option>NEQ</option>
-                    <option>NPS</option>
-                    <option>NAPE/NAP</option>
-                    <option>Coordenação</option>
+                  <select
+                    value={newAusencia.team}
+                    onChange={(e) => setNewAusencia({ ...newAusencia, team: e.target.value })}
+                  >
+                    <option value="CPPS-DAPS">CPPS-DAPS</option>
+                    <option value="NEQ">NEQ</option>
+                    <option value="NPS">NPS</option>
+                    <option value="NAPE">NAPE</option>
+                    <option value="NEQ/NAPE">NEQ/NAPE</option>
+                    <option value="PIMPIÁ">PIMPIÁ</option>
                   </select>
                 </div>
                 <div className="field">
                   <label>Tipo</label>
-                  <select value={auForm.type} onChange={(e) => setAuForm({ ...auForm, type: e.target.value })}>
-                    <option>Trabalho em campo</option>
-                    <option>Férias</option>
-                    <option>Folga</option>
-                    <option>Teletrabalho</option>
-                    <option>Outra ausência</option>
+                  <select
+                    value={newAusencia.type}
+                    onChange={(e) => setNewAusencia({ ...newAusencia, type: e.target.value })}
+                  >
+                    <option value="Trabalho em campo">Trabalho em campo</option>
+                    <option value="Férias">Férias</option>
+                    <option value="Folga">Folga</option>
+                    <option value="Teletrabalho">Teletrabalho</option>
+                    <option value="Outros">Outros</option>
                   </select>
                 </div>
                 <div className="field">
                   <label>Período</label>
-                  <input placeholder="Ex.: Hoje · turno tarde" value={auForm.period} onChange={(e) => setAuForm({ ...auForm, period: e.target.value })} />
+                  <input
+                    value={newAusencia.period}
+                    onChange={(e) => setNewAusencia({ ...newAusencia, period: e.target.value })}
+                    placeholder="Ex.: Hoje · 08h às 17h"
+                  />
                 </div>
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Observação (sem dados clínicos)</label>
-                  <input value={auForm.note} onChange={(e) => setAuForm({ ...auForm, note: e.target.value })} />
+                  <label>Observação</label>
+                  <input
+                    value={newAusencia.note}
+                    onChange={(e) => setNewAusencia({ ...newAusencia, note: e.target.value })}
+                  />
                 </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={auForm.today}
-                      onChange={(e) => setAuForm({ ...auForm, today: e.target.checked })}
-                      style={{ width: "auto" }}
-                    />{" "}
-                    Acontece hoje
-                  </label>
-                </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <button className="btn btn-primary" onClick={addAusencia}>+ Registrar Ausência/Escala</button>
-                </div>
-              </div>
-              {state.ausencias.map((u) => (
-                <div key={u.id} className="admin-item">
-                  <span>
-                    <strong>{u.name}</strong> ({u.team}) · {u.type} — {u.period}
-                  </span>
-                  <button className="btn btn-danger" onClick={() => delItem("ausencias", u.id)}>Remover</button>
-                </div>
-              ))}
-            </>
-          )}
-
-          {tab === "mural" && (
-            <>
-              <div className="form-grid">
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Termômetro do Café da CPPS</label>
-                  <select
-                    value={state.coffee}
-                    onChange={(e) => setState((prev) => ({ ...prev, coffee: e.target.value }))}
-                  >
-                    {["Cheio", "No final", "Crítico — alguém faz?"].map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="form-grid">
-                <div className="field">
-                  <label>Tipo</label>
-                  <select value={muForm.type} onChange={(e) => setMuForm({ ...muForm, type: e.target.value })}>
-                    <option>Comunicado</option>
-                    <option>Evento</option>
-                    <option>Campanha</option>
-                    <option>Interno</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Título</label>
-                  <input value={muForm.title} onChange={(e) => setMuForm({ ...muForm, title: e.target.value })} />
-                </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Texto</label>
-                  <input value={muForm.text} onChange={(e) => setMuForm({ ...muForm, text: e.target.value })} />
-                </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <button className="btn btn-primary" onClick={addMural}>+ Publicar no Mural</button>
-                </div>
-              </div>
-              {state.mural.map((m) => (
-                <div key={m.id} className="admin-item">
-                  <span>
-                    <strong>{m.type}:</strong> {m.title}
-                  </span>
-                  <button className="btn btn-danger" onClick={() => delItem("mural", m.id)}>Remover</button>
-                </div>
-              ))}
-            </>
-          )}
-
-          {tab === "memes" && (
-            <>
-              <div className="form-grid">
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Novo recado interno / meme oculto</label>
-                  <input value={memeNew} onChange={(e) => setMemeNew(e.target.value)} />
-                </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <button className="btn btn-primary" onClick={addMeme}>+ Adicionar à rotação secreta</button>
-                </div>
-              </div>
-              {state.memes.map((m, i) => (
-                <div key={i} className="admin-item">
-                  <span>{m}</span>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
                   <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (!newAusencia.name.trim()) return;
+                      onSave({
+                        ...state,
+                        ausencias: [
+                          ...(state.ausencias || []),
+                          { ...newAusencia, id: `u_${Date.now()}` }
+                        ]
+                      });
+                      setNewAusencia({ ...newAusencia, name: "", period: "", note: "" });
+                    }}
+                  >
+                    + Adicionar Registro
+                  </button>
+                </div>
+              </div>
+
+              {(state.ausencias || []).map((u) => (
+                <div key={u.id} className="admin-item">
+                  <div>
+                    <strong>{u.name}</strong>
+                    <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                      {u.team} · {u.type} · {u.period}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
                     className="btn btn-danger"
                     onClick={() =>
-                      setState((prev) => ({
-                        ...prev,
-                        memes: prev.memes.filter((_, idx) => idx !== i)
-                      }))
+                      onSave({
+                        ...state,
+                        ausencias: (state.ausencias || []).filter((x) => x.id !== u.id)
+                      })
                     }
                   >
                     Remover
@@ -342,6 +346,165 @@ export default function AdminModal({ state, setState, onReset, onClose }) {
                 </div>
               ))}
             </>
+          )}
+
+          {tab === "politicas" &&
+            (state.politicas || []).map((p, idx) => (
+              <div key={p.id} className="form-grid">
+                <div className="field">
+                  <label>{p.nucleus} · Política</label>
+                  <input value={p.name} readOnly />
+                </div>
+                <div className="field">
+                  <label>Status</label>
+                  <select
+                    value={p.status}
+                    onChange={(e) => {
+                      const next = [...state.politicas];
+                      next[idx] = { ...p, status: e.target.value };
+                      onSave({ ...state, politicas: next });
+                    }}
+                  >
+                    <option value="Em curso">Em curso</option>
+                    <option value="Evento próximo">Evento próximo</option>
+                    <option value="Aguardando retorno">Aguardando retorno</option>
+                    <option value="Respiro necessário">Respiro necessário</option>
+                  </select>
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Atualização</label>
+                  <input
+                    value={p.update}
+                    onChange={(e) => {
+                      const next = [...state.politicas];
+                      next[idx] = { ...p, update: e.target.value };
+                      onSave({ ...state, politicas: next });
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+
+          {tab === "mural" && (
+            <>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Tipo</label>
+                  <select
+                    value={newMural.type}
+                    onChange={(e) => setNewMural({ ...newMural, type: e.target.value })}
+                  >
+                    <option value="Comunicado">Comunicado</option>
+                    <option value="Campanha">Campanha</option>
+                    <option value="Interno">Interno</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Título</label>
+                  <input
+                    value={newMural.title}
+                    onChange={(e) => setNewMural({ ...newMural, title: e.target.value })}
+                  />
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Texto</label>
+                  <textarea
+                    rows={2}
+                    value={newMural.text}
+                    onChange={(e) => setNewMural({ ...newMural, text: e.target.value })}
+                  />
+                </div>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (!newMural.title.trim()) return;
+                      onSave({
+                        ...state,
+                        mural: [...(state.mural || []), { ...newMural, id: `m_${Date.now()}` }]
+                      });
+                      setNewMural({ type: "Comunicado", title: "", text: "" });
+                    }}
+                  >
+                    + Publicar no Mural
+                  </button>
+                </div>
+              </div>
+
+              {(state.mural || []).map((m) => (
+                <div key={m.id} className="admin-item">
+                  <div>
+                    <strong>{m.title}</strong>
+                    <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                      {m.type} · {m.text}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() =>
+                      onSave({ ...state, mural: (state.mural || []).filter((x) => x.id !== m.id) })
+                    }
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+
+          {tab === "musica" && (
+            <div className="form-grid">
+              <div className="field">
+                <label>Status do café</label>
+                <select
+                  value={state.coffee}
+                  onChange={(e) => onSave({ ...state, coffee: e.target.value })}
+                >
+                  <option value="Cheio">Cheio</option>
+                  <option value="Final">Final (atenção)</option>
+                  <option value="Crítico">Crítico (sem café!)</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Player de música ativo?</label>
+                <select
+                  value={music.enabled ? "true" : "false"}
+                  onChange={(e) =>
+                    onSave({ ...state, music: { ...music, enabled: e.target.value === "true" } })
+                  }
+                >
+                  <option value="true">Sim</option>
+                  <option value="false">Não</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Título do player</label>
+                <input
+                  value={music.title}
+                  onChange={(e) => onSave({ ...state, music: { ...music, title: e.target.value } })}
+                />
+              </div>
+              <div className="field">
+                <label>Subtítulo</label>
+                <input
+                  value={music.subtitle}
+                  onChange={(e) =>
+                    onSave({ ...state, music: { ...music, subtitle: e.target.value } })
+                  }
+                />
+              </div>
+              <div className="field" style={{ gridColumn: "1 / -1" }}>
+                <label>URL de embed (Spotify / YouTube)</label>
+                <input
+                  value={music.embedUrl}
+                  onChange={(e) =>
+                    onSave({ ...state, music: { ...music, embedUrl: e.target.value } })
+                  }
+                />
+              </div>
+            </div>
           )}
         </div>
       </div>

@@ -4,95 +4,108 @@
  * © 2026 — Todos os direitos autorais preservados.
  */
 
-function statusTag(status) {
-  const s = status.toLowerCase();
-  if (s.includes("evento")) return "tag-amber";
-  if (s.includes("aguardando")) return "tag-blue";
-  if (s.includes("respiro")) return "tag-terra";
-  return "tag-green";
-}
+import { useEffect, useState } from "react";
 
-export default function PoliticasView({
-  politicas,
-  currentPolicy,
-  onSelectPolicy
-}) {
-  const index = currentPolicy % politicas.length;
-  const p = politicas[index];
+const NUCLEUS_TAG = {
+  NEQ: "tag-terra",
+  NPS: "tag-green",
+  NAPE: "tag-blue",
+  "NAPE/NAP": "tag-blue"
+};
+
+const STATUS_TAG = {
+  "Em curso": "tag-green",
+  "Evento próximo": "tag-amber",
+  "Aguardando retorno": "tag-blue",
+  "Respiro necessário": "tag-slate"
+};
+
+export default function PoliticasView({ active, politicas = [] }) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (!active || politicas.length <= 1) return;
+    const id = setInterval(() => {
+      setIndex((prev) => (prev + 1) % politicas.length);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [active, politicas.length]);
+
+  const current = politicas[index % Math.max(politicas.length, 1)];
 
   return (
-    <>
+    <section className={`view-panel ${active ? "active" : ""}`}>
       <div className="section-head">
-        <h2>Vitrine das 17 Políticas</h2>
-        <div className="policy-dots">
-          {politicas.map((item, idx) => (
-            <span
-              key={item.id}
-              className={`policy-dot ${idx === index ? "active" : ""}`}
-              onClick={() => onSelectPolicy(idx)}
-              title={item.name}
-            />
-          ))}
-        </div>
+        <h2>As 17 Políticas da CPPS</h2>
+        <span className="section-meta">
+          {politicas.length > 0 ? `${index + 1} / ${politicas.length}` : "0 políticas"}
+        </span>
       </div>
 
-      <div className="policy-stage">
-        <div className="policy-card-main">
-          <div>
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-              <span className="tag tag-amber">{p.nucleus}</span>
-              <span className={`tag ${statusTag(p.status)}`}>{p.status}</span>
-            </div>
-            <h3 className="policy-title">{p.name}</h3>
-          </div>
-          <p className="policy-update">{p.update}</p>
-          <div className="policy-meta-grid">
-            <div className="detail-item">
-              <span>Responsável</span>
-              <strong>{p.owner}</strong>
-            </div>
-            <div className="detail-item">
-              <span>Próximo passo</span>
-              <strong>{p.next}</strong>
-            </div>
-          </div>
+      {!current ? (
+        <div className="empty-state">
+          Nenhuma política cadastrada. Pressione <strong>E</strong> para editar.
         </div>
-
-        <div className="policy-side">
-          <div className="policy-photo-box">
-            {p.photo ? (
-              <img src={p.photo} alt={p.name} />
-            ) : (
-              <div className="policy-photo-fallback">
-                <strong>
-                  {p.nucleus} · {String(index + 1).padStart(2, "0")}/17
-                </strong>
-                <span>Espaço reservado para registro fotográfico da ação</span>
-              </div>
-            )}
-          </div>
-
-          <div className="policy-qr-strip">
+      ) : (
+        <div className="policy-stage">
+          <div className="policy-card-main">
             <div>
-              <strong>Galeria das 17 Políticas · CPPS</strong>
-              <small>Aponte a câmera ou edite no Modo Gestão (tecla E)</small>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <span className={`tag ${NUCLEUS_TAG[current.nucleus] || "tag-slate"}`}>
+                  {current.nucleus}
+                </span>
+                <span className={`tag ${STATUS_TAG[current.status] || "tag-slate"}`}>
+                  {current.status}
+                </span>
+              </div>
+              <h3 className="policy-title">{current.name}</h3>
             </div>
-            <svg
-              width="52"
-              height="52"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--accent-amber)"
-              strokeWidth="1.6"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3" />
-            </svg>
+
+            <p className="policy-update">{current.update}</p>
+
+            <div className="policy-meta-grid">
+              <div className="detail-item">
+                <span>Referência / Equipe</span>
+                <strong>{current.owner || "—"}</strong>
+              </div>
+              <div className="detail-item">
+                <span>Próximo passo</span>
+                <strong>{current.next || "A definir"}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="policy-side">
+            <div className="policy-photo-box">
+              {current.photo ? (
+                <img src={current.photo} alt={current.name} />
+              ) : (
+                <div className="policy-photo-fallback">
+                  <strong>{current.nucleus}</strong>
+                  <span>{current.name}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="policy-qr-strip">
+              <div>
+                <strong>Navegação rápida</strong>
+                <small>Clique nos blocos para alternar entre as políticas</small>
+              </div>
+              <div className="policy-dots">
+                {politicas.map((p, i) => (
+                  <span
+                    key={p.id || i}
+                    className={`policy-dot ${i === index ? "active" : ""}`}
+                    onClick={() => setIndex(i)}
+                    title={p.name}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </>
+      )}
+    </section>
   );
 }

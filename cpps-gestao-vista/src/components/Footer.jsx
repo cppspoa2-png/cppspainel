@@ -4,46 +4,34 @@
  * © 2026 — Todos os direitos autorais preservados.
  */
 
-const VIEWS = ["1. Agenda", "2. Ausências", "3. Políticas", "4. Mural"];
+const LABELS = {
+  agenda: "Agenda",
+  ausencias: "Ausências",
+  politicas: "17 Políticas",
+  organograma: "Organograma",
+  mural: "Mural"
+};
 
-export default function Footer({
-  ausencias,
-  currentView,
-  paused,
-  onGoToView,
-  onTogglePause,
-  onOpenAdmin
-}) {
-  const todayNames = ausencias
-    .filter((u) => u.today)
-    .map((u) => `${u.name} (${u.type})`);
-
-  const ticker = todayNames.length
-    ? `Hoje fora da sala / campo: ${todayNames.join("  ·  ")}`
-    : "Toda a equipe prevista na base hoje.";
-
+export default function Footer({ views = [], activeView = 0, onSelectView, onOpenAdmin }) {
   return (
     <footer className="inst-footer">
-      <div className="ticker-text">{ticker}</div>
+      <div className="ticker-text">
+        Tecla <strong>E</strong>: Modo Gestão · Tecla <strong>M</strong> ou 3 cliques no relógio: Recado interno · CPPS · SMS Porto Alegre © 2026
+      </div>
+
       <div className="view-nav">
-        {VIEWS.map((label, idx) => (
+        {views.map((view, idx) => (
           <button
-            key={label}
-            className={`nav-pill ${currentView === idx ? "active" : ""}`}
-            onClick={() => onGoToView(idx)}
+            key={view}
+            type="button"
+            className={`nav-pill ${activeView === idx ? "active" : ""}`}
+            onClick={() => onSelectView(idx)}
           >
-            {label}
+            {LABELS[view] || view}
           </button>
         ))}
-        <button className="nav-pill" onClick={onTogglePause}>
-          {paused ? "Retomar" : "Pausar"}
-        </button>
-        <button
-          className="nav-pill"
-          onClick={onOpenAdmin}
-          title="Atalho: tecla E"
-        >
-          Gestão (E)
+        <button type="button" className="nav-pill" onClick={onOpenAdmin}>
+          Editar (E)
         </button>
       </div>
     </footer>
