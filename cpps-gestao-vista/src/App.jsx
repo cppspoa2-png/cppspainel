@@ -4,7 +4,7 @@
  * © 2026 — Todos os direitos autorais preservados.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_STATE, STORAGE_KEY, ROTATION_SECONDS } from "./data/defaultState";
 import { supabase } from "./lib/supabase";
 import Header from "./components/Header";
@@ -71,6 +71,37 @@ export default function App() {
     new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
   );
 
+  const loadRemote = useCallback(async () => {
+    if (!supabase) {
+      setOnlineStatus("local");
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("cpps_state")
+      .select("data, updated_at")
+      .eq("id", "main")
+      .maybeSingle();
+
+    if (error) {
+      setOnlineStatus("local");
+      return;
+    }
+
+    setOnlineStatus("online");
+    if (data?.data && Object.keys(data.data).length > 0) {
+      const merged = normalizeState(data.data);
+      setState(merged);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      setLastSync(
+        new Date(data.updated_at || Date.now()).toLocaleTimeString("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      );
+    }
+  }, []);
+
   useEffect(() => {
     document.body.dataset.theme = state.theme || "natal";
   }, [state.theme]);
@@ -80,32 +111,6 @@ export default function App() {
       setOnlineStatus("local");
       return;
     }
-
-    const loadRemote = async () => {
-      const { data, error } = await supabase
-        .from("cpps_state")
-        .select("data, updated_at")
-        .eq("id", "main")
-        .maybeSingle();
-
-      if (error) {
-        setOnlineStatus("local");
-        return;
-      }
-
-      setOnlineStatus("online");
-      if (data?.data && Object.keys(data.data).length > 0) {
-        const merged = normalizeState(data.data);
-        setState(merged);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        setLastSync(
-          new Date(data.updated_at || Date.now()).toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit"
-          })
-        );
-      }
-    };
 
     loadRemote();
 
@@ -134,7 +139,16 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [loadRemote]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const id = setInterval(() => {
+      loadRemote();
+    }, 30000);
+
+    return () => clearInterval(id);
+  }, [loadRemote]);
 
   const handleSave = async (nextState) => {
     const normalized = normalizeState(nextState);
@@ -166,6 +180,7 @@ export default function App() {
     if (adminOpen) {
       setAdminOpen(false);
     } else {
+      loadRemote();
       setPinOpen(true);
     }
   };
@@ -279,6 +294,7 @@ export default function App() {
         open={pinOpen}
         expectedPin={ADMIN_PIN}
         onSuccess={() => {
+          loadRemote();
           setPinOpen(false);
           setAdminOpen(true);
         }}
