@@ -19,6 +19,8 @@ import AusenciasView from "./components/Views/AusenciasView";
 import PoliticasView from "./components/Views/PoliticasView";
 import OrganogramaView from "./components/Views/OrganogramaView";
 import MuralView from "./components/Views/MuralView";
+import KaraokeMobile from "./components/KaraokeMobile";
+import KaraokeStage from "./components/KaraokeStage";
 
 const VIEWS = ["agenda", "ausencias", "politicas", "organograma", "mural"];
 const ADMIN_PIN = "2112";
@@ -59,6 +61,11 @@ function loadLocalState() {
 }
 
 export default function App() {
+  const isKaraokeMobile =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("karaoke") === "1";
+
+  const [karaokeOpen, setKaraokeOpen] = useState(false);
   const [state, setState] = useState(loadLocalState);
   const [activeView, setActiveView] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -103,10 +110,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isKaraokeMobile) return;
     document.body.dataset.theme = state.theme || "natal";
-  }, [state.theme]);
+  }, [state.theme, isKaraokeMobile]);
 
   useEffect(() => {
+    if (isKaraokeMobile) return;
     if (!supabase) {
       setOnlineStatus("local");
       return;
@@ -139,16 +148,16 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [loadRemote]);
+  }, [loadRemote, isKaraokeMobile]);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (isKaraokeMobile || !supabase) return;
     const id = setInterval(() => {
       loadRemote();
     }, 30000);
 
     return () => clearInterval(id);
-  }, [loadRemote]);
+  }, [loadRemote, isKaraokeMobile]);
 
   const handleSave = async (nextState) => {
     const normalized = normalizeState(nextState);
@@ -186,7 +195,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (adminOpen || pinOpen || paused) return;
+    if (isKaraokeMobile || adminOpen || pinOpen || paused || karaokeOpen) return;
     const tickMs = 250;
     const step = (tickMs / (ROTATION_SECONDS * 1000)) * 100;
 
@@ -201,9 +210,10 @@ export default function App() {
     }, tickMs);
 
     return () => clearInterval(id);
-  }, [adminOpen, pinOpen, paused, activeView]);
+  }, [adminOpen, pinOpen, paused, activeView, karaokeOpen, isKaraokeMobile]);
 
   useEffect(() => {
+    if (isKaraokeMobile) return;
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -212,12 +222,15 @@ export default function App() {
         requestAdmin();
       } else if (e.key === "m" || e.key === "M") {
         triggerMeme();
+      } else if (e.key === "k" || e.key === "K") {
+        setKaraokeOpen((o) => !o);
       } else if (e.key === " ") {
         e.preventDefault();
         setPaused((p) => !p);
       } else if (e.key === "Escape") {
         setAdminOpen(false);
         setPinOpen(false);
+        setKaraokeOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -228,6 +241,10 @@ export default function App() {
     setActiveView(idx);
     setProgress(0);
   };
+
+  if (isKaraokeMobile) {
+    return <KaraokeMobile />;
+  }
 
   const currentView = VIEWS[activeView];
 
@@ -287,6 +304,29 @@ export default function App() {
         onOpenAdmin={requestAdmin}
       />
 
+      <button
+        type="button"
+        onClick={() => setKaraokeOpen(true)}
+        title="Abrir Modo Karaokê (tecla K)"
+        style={{
+          position: "fixed",
+          right: 16,
+          bottom: 58,
+          zIndex: 40,
+          padding: "8px 14px",
+          borderRadius: 999,
+          border: "1px solid rgba(255, 255, 255, 0.2)",
+          background: "#f59e0b",
+          color: "#090d16",
+          fontWeight: 800,
+          fontSize: 13,
+          cursor: "pointer",
+          boxShadow: "0 8px 20px rgba(0, 0, 0, 0.35)"
+        }}
+      >
+        🎤 Karaokê
+      </button>
+
       <MemeToast message={memeMsg} />
       <MusicPlayer music={state.music} />
 
@@ -307,6 +347,13 @@ export default function App() {
         onSave={handleSave}
         onClose={() => setAdminOpen(false)}
       />
+
+      {karaokeOpen && (
+        <KaraokeStage
+          isAdmin={adminOpen}
+          onExit={() => setKaraokeOpen(false)}
+        />
+      )}
     </div>
   );
 }
