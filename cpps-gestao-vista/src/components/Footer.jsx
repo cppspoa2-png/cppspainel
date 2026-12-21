@@ -12,14 +12,30 @@ const LABELS = {
   mural: "Mural"
 };
 
-export default function Footer({ views = [], activeView = 0, onSelectView, onOpenAdmin }) {
+export default function Footer({
+  views = [],
+  activeView = 0,
+  paused = false,
+  onTogglePause,
+  onSelectView,
+  onOpenAdmin
+}) {
   return (
     <footer className="inst-footer">
       <div className="ticker-text">
-        Tecla <strong>E</strong>: Modo Gestão · Tecla <strong>M</strong> ou 3 cliques no relógio: Recado interno · CPPS · SMS Porto Alegre © 2026
+        Tecla <strong>E</strong>: Gestão (PIN) · <strong>Espaço</strong>: {paused ? "Retomar" : "Pausar"} · <strong>M</strong> ou 3 cliques no relógio: Recado · CPPS © 2026
       </div>
 
       <div className="view-nav">
+        <button
+          type="button"
+          className={`nav-pill ${paused ? "active" : ""}`}
+          onClick={onTogglePause}
+          title="Pausar ou retomar rotação (Espaço)"
+        >
+          {paused ? "▶ Retomar" : "⏸ Pausar"}
+        </button>
+
         {views.map((view, idx) => (
           <button
             key={view}
@@ -30,6 +46,7 @@ export default function Footer({ views = [], activeView = 0, onSelectView, onOpe
             {LABELS[view] || view}
           </button>
         ))}
+
         <button type="button" className="nav-pill" onClick={onOpenAdmin}>
           Editar (E)
         </button>

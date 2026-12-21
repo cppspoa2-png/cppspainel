@@ -860,3 +860,212 @@ html, body {
   .agenda-grid, .policy-stage, .mural-grid, .org-columns { grid-template-columns: 1fr; }
   .ausencias-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* =========================================
+   SKIN NATALINA 2026 — CPPS · Gestão à Vista
+   ========================================= */
+
+/* 1. Fundo mais quente e festivo */
+html, body {
+  background-color: #08120e;
+  background-image:
+    radial-gradient(circle at 15% 8%, rgba(185, 38, 56, 0.24), transparent 38%),
+    radial-gradient(circle at 85% 12%, rgba(217, 164, 65, 0.16), transparent 34%),
+    radial-gradient(circle at 50% 95%, rgba(47, 163, 107, 0.16), transparent 42%),
+    linear-gradient(rgba(255, 240, 200, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 240, 200, 0.02) 1px, transparent 1px);
+}
+
+/* 2. Pisca-pisca suave no topo da tela */
+.app-shell::before {
+  content: "";
+  position: fixed;
+  top: 4px;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  background-image:
+    radial-gradient(circle, #f5c96b 2.2px, transparent 3px),
+    radial-gradient(circle, #d93f52 2.2px, transparent 3px),
+    radial-gradient(circle, #38b878 2.2px, transparent 3px);
+  background-size: 90px 10px;
+  background-position: 0 2px, 30px 4px, 60px 2px;
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 45;
+  animation: xmas-twinkle 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes xmas-twinkle {
+  0% { opacity: 0.45; filter: brightness(0.9); }
+  100% { opacity: 0.95; filter: brightness(1.25); }
+}
+
+/* 3. Neve suave no fundo */
+.app-shell::after {
+  content: "❄   ✦   ·   ❄   ·   ✦   ·   ❄   ·   ✦   ·   ❄   ·   ✦";
+  position: fixed;
+  top: -10vh;
+  left: 0;
+  width: 100%;
+  font-size: 1.15rem;
+  letter-spacing: 3.8rem;
+  color: rgba(255, 248, 225, 0.14);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+  animation: xmas-snow 22s linear infinite;
+}
+
+@keyframes xmas-snow {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 0.18; }
+  85% { opacity: 0.18; }
+  100% { transform: translateY(115vh) translateX(35px); opacity: 0; }
+}
+
+/* 4. Garante que o conteúdo fique sempre acima da neve */
+.inst-header,
+.kpi-strip,
+.stage,
+.inst-footer {
+  position: relative;
+  z-index: 2;
+}
+
+/* 5. Destaque dourado e vinho nos blocos principais */
+.brand-mark {
+  background: linear-gradient(135deg, rgba(185, 38, 56, 0.5), rgba(217, 164, 65, 0.28));
+  border-color: rgba(245, 201, 107, 0.65);
+  box-shadow: 0 0 18px rgba(217, 164, 65, 0.18);
+}
+
+.brand-titles h1::after {
+  content: "✦ NATAL";
+  font-size: 0.65rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f5c96b;
+  background: rgba(185, 38, 56, 0.35);
+  border: 1px solid rgba(245, 201, 107, 0.45);
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  margin-left: 0.35rem;
+}
+
+.kpi-card,
+.org-col,
+.policy-card-main,
+.mural-card,
+.side-box {
+  border-color: rgba(245, 201, 107, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.org-root-node,
+.agenda-featured {
+  border-color: rgba(245, 201, 107, 0.55);
+  box-shadow: 0 0 28px rgba(185, 38, 56, 0.14);
+}
+
+/* 6. Barra de rotação com listra de bengala doce sutil */
+.rotation-fill {
+  background: repeating-linear-gradient(
+    45deg,
+    #c93b4b,
+    #c93b4b 12px,
+    #d9a441 12px,
+    #d9a441 24px,
+    #2fa36b 24px,
+    #2fa36b 36px
+  );
+}
+/* =========================================
+   ORGANOGRAMA COMPACTO — SEM ROLAGEM
+   ========================================= */
+
+.org-tree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  gap: 0.45rem;
+  padding-right: 0;
+}
+
+.org-root-node {
+  padding: 0.45rem 1.25rem;
+  flex-direction: row;
+  gap: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.org-root-node strong {
+  font-size: clamp(0.85rem, 1vw, 1.05rem);
+}
+
+.org-connector {
+  height: 8px;
+}
+
+.org-columns {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.55rem;
+  padding-top: 0;
+  align-items: stretch;
+}
+
+.org-col {
+  padding: 0.6rem 0.7rem;
+  gap: 0.35rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.org-col-title {
+  font-size: 0.7rem;
+  padding-bottom: 0.3rem;
+  line-height: 1.15;
+}
+
+.org-members {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-height: 0;
+}
+
+.org-person {
+  padding: 0.32rem 0.5rem;
+  gap: 0.05rem;
+  line-height: 1.15;
+}
+
+.org-person strong {
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.org-person span {
+  font-size: 0.66rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.org-note {
+  font-size: 0.62rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

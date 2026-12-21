@@ -6,26 +6,38 @@
 
 import { useEffect, useRef, useState } from "react";
 
-function mapWeatherCode(code) {
-  if (code === 0) return { label: "Céu limpo", icon: "☀️" };
-  if (code === 1) return { label: "Poucas nuvens", icon: "🌤️" };
-  if (code === 2) return { label: "Parcial. nublado", icon: "⛅" };
-  if (code === 3) return { label: "Nublado", icon: "☁️" };
-  if (code === 45 || code === 48) return { label: "Neblina", icon: "🌫️" };
-  if ([51, 53, 55, 56, 57].includes(code)) return { label: "Garoa", icon: "🌦️" };
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { label: "Chuva", icon: "🌧️" };
-  if ([95, 96, 99].includes(code)) return { label: "Temporal", icon: "⛈️" };
-  return { label: "Estável", icon: "🌡️" };
-}
+const WEATHER_LABELS = {
+  0: "Céu limpo",
+  1: "Poucas nuvens",
+  2: "Parcial. nublado",
+  3: "Nublado",
+  45: "Neblina",
+  48: "Nevoeiro",
+  51: "Garoa leve",
+  53: "Garoa",
+  61: "Chuva leve",
+  63: "Chuva",
+  65: "Chuva forte",
+  80: "Pancadas leves",
+  81: "Pancadas",
+  95: "Trovoada"
+};
 
-export default function Header({ coffee, lastSync, onTriggerMeme }) {
-  const [clock, setClock] = useState(new Date());
-  const [weather, setWeather] = useState({ temp: "--°C", label: "", icon: "🌡️" });
-  const clicksRef = useRef(0);
-  const timerRef = useRef(null);
+export default function Header({
+  coffee = "Cheio",
+  coffeeBy = "",
+  coffeeTime = "",
+  lastSync = "--:--",
+  onlineStatus = "local",
+  onTriggerMeme
+}) {
+  const [now, setNow] = useState(new Date());
+  const [weather, setWeather] = useState({ temp: "--°C", desc: "Carregando" });
+  const clickCount = useRef(0);
+  const clickTimer = useRef(null);
 
   useEffect(() => {
-    const id = setInterval(() => setClock(new Date()), 1000);
+    const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -33,42 +45,52 @@ export default function Header({ coffee, lastSync, onTriggerMeme }) {
     const fetchWeather = async () => {
       try {
         const res = await fetch(
-          "https://api.open-meteo.com/v1/forecast?latitude=-30.0346&longitude=-51.2177&current=temperature_2m,weather_code"
+          "https://api.open-meteo.com/v1/forecast?latitude=-30.0346&longitude=-51.2177&current=temperature_2m,weather_code&timezone=America%2FSao_Paulo"
         );
         const data = await res.json();
-        const info = mapWeatherCode(data.current.weather_code);
+        const temp = Math.round(data?.current?.temperature_2m);
+        const code = data?.current?.weather_code;
         setWeather({
-          temp: `${Math.round(data.current.temperature_2m)}°C`,
-          label: info.label,
-          icon: info.icon
+          temp: Number.isFinite(temp) ? `${temp}°C` : "--°C",
+          desc: WEATHER_LABELS[code] || "Tempo estável"
         });
       } catch {
-        setWeather({ temp: "POA", label: "Indisponível", icon: "🌡️" });
+        setWeather({ temp: "--°C", desc: "Sem leitura" });
       }
     };
     fetchWeather();
-    const id = setInterval(fetchWeather, 15 * 60 * 1000);
+    const id = setInterval(fetchWeather, 10 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
 
   const handleClockClick = () => {
-    clicksRef.current += 1;
-    clearTimeout(timerRef.current);
-    if (clicksRef.current >= 3) {
-      clicksRef.current = 0;
-      onTriggerMeme();
-    } else {
-      timerRef.current = setTimeout(() => {
-        clicksRef.current = 0;
-      }, 700);
+    clickCount.current += 1;
+    clearTimeout(clickTimer.current);
+    if (clickCount.current >= 3) {
+      clickCount.current = 0;
+      onTriggerMeme?.();
+      return;
     }
+    clickTimer.current = setTimeout(() => {
+      clickCount.current = 0;
+    }, 900);
   };
 
-  const coffeeClass = coffee.toLowerCase().includes("crítico")
-    ? "coffee-dot crit"
-    : coffee.toLowerCase().includes("final")
-    ? "coffee-dot warn"
-    : "coffee-dot";
+  const daysToXmas = () => {
+    const target = new Date(now.getFullYear(), 11, 25);
+    const diff = Math.ceil((target - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / (1000 * 60 * 60 * 24));
+    if (diff > 0) return `Faltam ${diff}d para o Natal`;
+    if (diff === 0) return "Feliz Natal!";
+    return "";
+  };
+
+  const coffeeDotClass =
+    coffee === "Crítico" ? "crit" : coffee === "Final" ? "warn" : "";
+
+  const statusLabel =
+    onlineStatus === "online" ? "Online" : onlineStatus === "syncing" ? "Sincronizando" : "Local";
+  const statusColor =
+    onlineStatus === "online" ? "#2fa36b" : onlineStatus === "syncing" ? "#d9a441" : "#8fa39b";
 
   return (
     <header className="inst-header">
@@ -83,46 +105,51 @@ export default function Header({ coffee, lastSync, onTriggerMeme }) {
       </div>
 
       <div className="header-telemetry">
-        <div className="telemetry-chip" title="Condição climática em Porto Alegre">
-          <span>{weather.icon}</span>
+        <div className="telemetry-chip">
           <span>POA</span>
           <strong>{weather.temp}</strong>
-          {weather.label && (
-            <span style={{ color: "var(--text-muted)", fontSize: "0.85em" }}>
-              · {weather.label}
+          <span>· {weather.desc}</span>
+        </div>
+
+        <div className="telemetry-chip">
+          <span className={`coffee-dot ${coffeeDotClass}`} />
+          <span>Café:</span>
+          <strong>{coffee}</strong>
+          {(coffeeBy || coffeeTime) && (
+            <span style={{ opacity: 0.8 }}>
+              ({[coffeeBy, coffeeTime].filter(Boolean).join(" · ")})
             </span>
           )}
         </div>
-        <div className="telemetry-chip" title="Status do café na CPPS">
-          <span className={coffeeClass} />
-          <span>
-            Café: <strong>{coffee}</strong>
-          </span>
-        </div>
+
         <div className="telemetry-chip">
-          <span>
-            Sync: <strong>{lastSync}</strong>
-          </span>
+          <span
+            style={{
+              width: "8px",
+              height: "8px",
+              borderRadius: "50%",
+              background: statusColor
+            }}
+          />
+          <strong>{statusLabel}</strong>
+          <span>· {lastSync}</span>
         </div>
-        <div
-          className="clock-block"
-          onClick={handleClockClick}
-          title="3 cliques ou tecla M para recado interno"
-        >
+
+        <div className="clock-block" onClick={handleClockClick} title="3 cliques: recado interno">
           <div className="clock-time">
-            {clock.toLocaleTimeString("pt-BR", {
+            {now.toLocaleTimeString("pt-BR", {
               hour: "2-digit",
               minute: "2-digit",
               second: "2-digit"
             })}
           </div>
           <div className="clock-date">
-            {clock.toLocaleDateString("pt-BR", {
-              weekday: "long",
+            {now.toLocaleDateString("pt-BR", {
+              weekday: "short",
               day: "2-digit",
-              month: "long",
-              year: "numeric"
+              month: "short"
             })}
+            {daysToXmas() ? ` · ${daysToXmas()}` : ""}
           </div>
         </div>
       </div>

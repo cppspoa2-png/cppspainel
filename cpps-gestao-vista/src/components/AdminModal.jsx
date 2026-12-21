@@ -37,10 +37,36 @@ export default function AdminModal({ open, state, onSave, onClose }) {
     title: "",
     text: ""
   });
+  const [newMeme, setNewMeme] = useState("");
 
   if (!open) return null;
 
   const music = state.music || { enabled: true, title: "Trilha CPPS", subtitle: "", embedUrl: "" };
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cpps-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        onSave(parsed);
+      } catch {
+        alert("Arquivo JSON inválido.");
+      }
+    };
+    reader.readAsText(file);
+  };
 
   return (
     <div className="admin-backdrop open" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -49,7 +75,7 @@ export default function AdminModal({ open, state, onSave, onClose }) {
           <div>
             <strong>Modo Gestão · CPPS</strong>
             <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-              Alterações salvas automaticamente neste navegador
+              Alterações salvas automaticamente e sincronizadas na TV
             </div>
           </div>
           <button type="button" className="btn" onClick={onClose}>
@@ -64,7 +90,8 @@ export default function AdminModal({ open, state, onSave, onClose }) {
             { id: "ausencias", label: "Ausências" },
             { id: "politicas", label: "17 Políticas" },
             { id: "mural", label: "Mural" },
-            { id: "musica", label: "Música & Café" }
+            { id: "memes", label: "Recados (M)" },
+            { id: "musica", label: "Música, Café & Tema" }
           ].map((t) => (
             <button
               key={t.id}
@@ -454,57 +481,145 @@ export default function AdminModal({ open, state, onSave, onClose }) {
             </>
           )}
 
+          {tab === "memes" && (
+            <>
+              <div className="form-grid">
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Novo recado interno / meme (tecla M ou 3 cliques no relógio)</label>
+                  <input
+                    value={newMeme}
+                    onChange={(e) => setNewMeme(e.target.value)}
+                    placeholder="Ex.: O café acabou de novo. Quem fez o último ganha medalha."
+                  />
+                </div>
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (!newMeme.trim()) return;
+                      onSave({
+                        ...state,
+                        memes: [...(state.memes || []), newMeme.trim()]
+                      });
+                      setNewMeme("");
+                    }}
+                  >
+                    + Adicionar Recado
+                  </button>
+                </div>
+              </div>
+
+              {(state.memes || []).map((msg, i) => (
+                <div key={`${msg}_${i}`} className="admin-item">
+                  <span>{msg}</span>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() =>
+                      onSave({ ...state, memes: (state.memes || []).filter((_, idx) => idx !== i) })
+                    }
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+
           {tab === "musica" && (
-            <div className="form-grid">
-              <div className="field">
-                <label>Status do café</label>
-                <select
-                  value={state.coffee}
-                  onChange={(e) => onSave({ ...state, coffee: e.target.value })}
-                >
-                  <option value="Cheio">Cheio</option>
-                  <option value="Final">Final (atenção)</option>
-                  <option value="Crítico">Crítico (sem café!)</option>
-                </select>
+            <>
+              <div className="form-grid">
+                <div className="field">
+                  <label>Tema visual do painel</label>
+                  <select
+                    value={state.theme || "natal"}
+                    onChange={(e) => onSave({ ...state, theme: e.target.value })}
+                  >
+                    <option value="natal">Natal 2026</option>
+                    <option value="padrao">Padrão CPPS</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Status do café</label>
+                  <select
+                    value={state.coffee}
+                    onChange={(e) => onSave({ ...state, coffee: e.target.value })}
+                  >
+                    <option value="Cheio">Cheio</option>
+                    <option value="Final">Final (atenção)</option>
+                    <option value="Crítico">Crítico (sem café!)</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Quem passou o café?</label>
+                  <input
+                    value={state.coffeeBy || ""}
+                    onChange={(e) => onSave({ ...state, coffeeBy: e.target.value })}
+                    placeholder="Ex.: Ana"
+                  />
+                </div>
+                <div className="field">
+                  <label>Horário do último café</label>
+                  <input
+                    type="time"
+                    value={state.coffeeTime || ""}
+                    onChange={(e) => onSave({ ...state, coffeeTime: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Player de música ativo?</label>
+                  <select
+                    value={music.enabled ? "true" : "false"}
+                    onChange={(e) =>
+                      onSave({ ...state, music: { ...music, enabled: e.target.value === "true" } })
+                    }
+                  >
+                    <option value="true">Sim</option>
+                    <option value="false">Não</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Título do player</label>
+                  <input
+                    value={music.title}
+                    onChange={(e) => onSave({ ...state, music: { ...music, title: e.target.value } })}
+                  />
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>URL de embed (Spotify / YouTube)</label>
+                  <input
+                    value={music.embedUrl}
+                    onChange={(e) =>
+                      onSave({ ...state, music: { ...music, embedUrl: e.target.value } })
+                    }
+                  />
+                </div>
               </div>
-              <div className="field">
-                <label>Player de música ativo?</label>
-                <select
-                  value={music.enabled ? "true" : "false"}
-                  onChange={(e) =>
-                    onSave({ ...state, music: { ...music, enabled: e.target.value === "true" } })
-                  }
-                >
-                  <option value="true">Sim</option>
-                  <option value="false">Não</option>
-                </select>
+
+              <div className="admin-item">
+                <div>
+                  <strong>Backup de Segurança (JSON)</strong>
+                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                    Exporte todos os dados ou restaure um arquivo salvo anteriormente.
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <button type="button" className="btn" onClick={handleExportBackup}>
+                    Exportar JSON
+                  </button>
+                  <label className="btn" style={{ cursor: "pointer" }}>
+                    Importar JSON
+                    <input
+                      type="file"
+                      accept="application/json"
+                      onChange={handleImportBackup}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
               </div>
-              <div className="field">
-                <label>Título do player</label>
-                <input
-                  value={music.title}
-                  onChange={(e) => onSave({ ...state, music: { ...music, title: e.target.value } })}
-                />
-              </div>
-              <div className="field">
-                <label>Subtítulo</label>
-                <input
-                  value={music.subtitle}
-                  onChange={(e) =>
-                    onSave({ ...state, music: { ...music, subtitle: e.target.value } })
-                  }
-                />
-              </div>
-              <div className="field" style={{ gridColumn: "1 / -1" }}>
-                <label>URL de embed (Spotify / YouTube)</label>
-                <input
-                  value={music.embedUrl}
-                  onChange={(e) =>
-                    onSave({ ...state, music: { ...music, embedUrl: e.target.value } })
-                  }
-                />
-              </div>
-            </div>
+            </>
           )}
         </div>
       </div>

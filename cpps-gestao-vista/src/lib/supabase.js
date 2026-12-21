@@ -1,0 +1,13 @@
+/*
+ * CPPS · Gestão à Vista — SMS Porto Alegre
+ * Autoria: Artemísia de Medeiros Burgos
+ * © 2026 — Todos os direitos autorais preservados.
+ */
+
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const supabase =
+  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
